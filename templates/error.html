@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block page_title %}Request could not be completed{% endblock %}{% block content %}<section class="bg-white border rounded-xl p-8"><p class="text-4xl font-semibold text-slate-400">{{ code }}</p><p class="my-5">{{ message }}</p><a class="text-teal-700 font-medium" href="{{ url_for('history') }}">Return to batch history</a></section>{% endblock %}

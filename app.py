@@ -51,6 +51,8 @@ from services.review import (
 )
 from services.settings import connection, load_mapping, mapping_path, save_mapping, validate_mapping
 import hashlib
+from services.recovery import recover_interrupted, recovery_items, reset_processing
+import click
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
@@ -90,6 +92,7 @@ def dashboard():
         active_page="dashboard",
         stats=get_stats(),
         batches=get_batches(limit=5),
+        activity=get_db().execute("SELECT status, COUNT(*) AS count FROM batches GROUP BY status ORDER BY count DESC").fetchall(),
     )
 @app.route("/batches/new", methods=["GET", "POST"])
 def new_batch():
@@ -129,15 +132,40 @@ def batch_detail(batch_id):
     )
 @app.route("/batches")
 def history():
-    return render_template(
-        "history.html",
-        active_page="history",
-        batches=get_batches(),
-    )
+    q = request.args.get("q", "").strip()[:150]
+    status = request.args.get("status", "")
+    profile = request.args.get("profile", "")
+    sort = request.args.get("sort", "newest")
+    db = get_db()
+    statuses = [r[0] for r in db.execute("SELECT DISTINCT status FROM batches ORDER BY status")]
+    clauses, params = [], []
+    if q:
+        clauses.append("instr(lower(name), lower(?)) > 0")
+        params.append(q)
+    if status:
+        clauses.append("status = ?")
+        params.append(status)
+    if profile:
+        clauses.append("profile = ?")
+        params.append(profile)
+    where = " WHERE " + " AND ".join(clauses) if clauses else ""
+    total = db.execute("SELECT COUNT(*) FROM batches" + where, params).fetchone()[0]
+    pages = max(1, (total + 24) // 25)
+    page = min(pages, max(1, request.args.get("page", 1, type=int)))
+    order = "ASC" if sort == "oldest" else "DESC"
+    batches = db.execute("SELECT * FROM batches" + where + f" ORDER BY created_at {order}, id {order} LIMIT 25 OFFSET ?", [*params, (page-1)*25]).fetchall()
+    return render_template("history.html", active_page="history", batches=batches,
+        q=q, status=status, profile=profile, sort=sort, statuses=statuses, page=page, pages=pages, total=total)
+
+@app.errorhandler(404)
+@app.errorhandler(409)
 @app.errorhandler(413)
-def file_too_large(error):
-    flash("Total upload size cannot exceed 100 MB.", "error")
-    return redirect(url_for("new_batch"))
+@app.errorhandler(500)
+def friendly_error(error):
+    code = error.code
+    messages = {404: "This page or batch could not be found.", 409: "The batch state has changed. Return to the batch and check its status before retrying.", 413: "Total upload size cannot exceed 100 MB.", 500: "An unexpected error occurred. Check server logs before retrying any posting."}
+    return render_template("error.html", code=code, message=messages[code], active_page=""), code
+
 @app.route("/batches/<batch_id>/process", methods=["POST"])
 def process_batch(batch_id):
     batch = get_batch(batch_id)
@@ -636,9 +664,6 @@ def settings():
     return render_template('settings.html', active_page='settings', profile=profile,
         mapping=mapping, revision=revision, qbo=get_qbo_settings(profile), live=live,
         issues=validate_mapping(profile, mapping, live['accounts']) if live else [])
-
-from services.recovery import recover_interrupted, recovery_items, reset_processing
-import click
 
 @app.cli.command("recover-interrupted")
 @click.option("--confirm-stopped", is_flag=True, help="Confirm all other Flask and script processes are stopped.")

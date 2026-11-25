@@ -3,10 +3,12 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+node_modules/
 
 # Credentials
 .env
 .qbo_tokens.json
+.qbo_tokens.json.*
 
 # Application data
 storage/
