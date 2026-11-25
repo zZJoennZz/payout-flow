@@ -637,5 +637,34 @@ def settings():
         mapping=mapping, revision=revision, qbo=get_qbo_settings(profile), live=live,
         issues=validate_mapping(profile, mapping, live['accounts']) if live else [])
 
+from services.recovery import recover_interrupted, recovery_items, reset_processing
+import click
+
+@app.cli.command("recover-interrupted")
+@click.option("--confirm-stopped", is_flag=True, help="Confirm all other Flask and script processes are stopped.")
+def recover_command(confirm_stopped):
+    if not confirm_stopped:
+        raise click.ClickException("Stop all application and child processes first.")
+    recover_interrupted()
+    click.echo("Interrupted jobs flagged. No deposits were submitted.")
+
+@app.get("/recovery")
+def recovery():
+    return render_template("recovery.html", active_page="recovery", items=recovery_items())
+
+@app.post("/recovery/<batch_id>/reset")
+def reset_interrupted(batch_id):
+    if request.form.get("confirm_reset") != "yes":
+        abort(400)
+    try:
+        reset_processing(batch_id)
+        flash("Previous workspace archived. Start processing again from Batch Details.", "success")
+    except ValueError as exc:
+        flash(str(exc), "error")
+    except Exception:
+        app.logger.exception("Recovery reset failed")
+        flash("Recovery failed. Check archived files before retrying.", "error")
+    return redirect(url_for("batch_detail", batch_id=batch_id))
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000)

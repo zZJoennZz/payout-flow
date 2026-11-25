@@ -52,11 +52,12 @@
                     ("new_batch", "New Batch", "plus-circle"),
                     ("history", "Batch History", "history"),
                     ("review", "Manual Review", "file-warning"),
-                    ("settings", "Settings", "settings")
+                    ("settings", "Settings", "settings"),
+                    ("recovery", "Recovery Center", "shield-check"),
                 ] %}
 
                 {% for key, label, icon in navigation %}
-                <a href="{{ url_for(key) if key in ['dashboard', 'new_batch', 'history', 'review', 'settings'] else '#' }}"
+                <a href="{{ url_for(key) if key in ['dashboard', 'new_batch', 'history', 'review', 'recovery', 'settings'] else '#' }}"
                    class="flex items-center gap-3 rounded-lg px-3 py-2.5
                           text-sm font-medium transition
                           {{ 'bg-teal-50 text-teal-700'
