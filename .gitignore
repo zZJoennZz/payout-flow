@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Credentials
+.env
+.qbo_tokens.json
+
+# Application data
+storage/
+
+# Frontend
+node_modules/
+
+# System files
+.DS_Store
+Thumbs.db

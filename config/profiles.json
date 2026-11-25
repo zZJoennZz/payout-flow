@@ -1,0 +1,17 @@
+
+{
+  "standard": {
+    "name": "Standard",
+    "description": "Vendor-based payout processing",
+    "categorize_script": "02step2.py",
+    "quickbooks_script": "03QB.py",
+    "mapping": "account_mapping.json"
+  },
+  "dragonfly": {
+    "name": "Dragonfly",
+    "description": "Customer-based payout processing",
+    "categorize_script": "02Step2DF.py",
+    "quickbooks_script": "03QBDF.py",
+    "mapping": "account_mapping_customer.json"
+  }
+}

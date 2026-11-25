@@ -1,0 +1,311 @@
+
+{% extends "base.html" %}
+
+{% block title %}Review Payout{% endblock %}
+{% block page_title %}Review Payout{% endblock %}
+
+{% block content %}
+
+<div class="mx-auto max-w-4xl">
+
+    <a href="{{ url_for('review') }}"
+       class="mb-6 inline-flex items-center gap-2
+              text-sm text-slate-500 hover:text-teal-700">
+
+        <i data-lucide="arrow-left"></i>
+        Back to Manual Review
+
+    </a>
+
+    <div class="mb-6 flex items-start justify-between gap-4">
+
+        <div class="min-w-0">
+
+            <h1 class="break-all text-xl font-bold">
+                {{ detail.filename }}
+            </h1>
+
+            <p class="mt-1 text-sm text-slate-500">
+                {{ batch.name }}
+                · {{ profiles[batch.profile].name }}
+            </p>
+
+        </div>
+
+        <span class="shrink-0 rounded-full px-3 py-1
+                     text-xs font-medium
+            {{ 'bg-teal-50 text-teal-700'
+                if detail.resolution
+                else 'bg-amber-50 text-amber-700' }}">
+
+            {{ "Resolved" if detail.resolution else "Pending" }}
+
+        </span>
+
+    </div>
+
+    <!-- Validation issues -->
+    <section class="rounded-xl border border-amber-200
+                    bg-amber-50 p-6">
+
+        <h2 class="flex items-center gap-2 font-semibold
+                   text-amber-800">
+
+            <i data-lucide="alert-triangle"></i>
+            Original Validation Issues
+
+        </h2>
+
+        <ul class="mt-4 space-y-2">
+
+            {% for issue in detail.issues %}
+
+            <li class="flex items-start gap-2
+                       text-sm text-amber-800">
+
+                <i data-lucide="alert-circle"
+                   class="shrink-0"></i>
+
+                {{ issue }}
+
+            </li>
+
+            {% else %}
+
+            <li class="text-sm text-amber-800">
+                No issue description is available.
+            </li>
+
+            {% endfor %}
+
+        </ul>
+
+    </section>
+
+    <!-- Original files -->
+    <section class="mt-6 rounded-xl border
+                    border-slate-200 bg-white p-6">
+
+        <h2 class="font-semibold">Review Files</h2>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Download the original files to investigate
+            and correct the payout.
+        </p>
+
+        <div class="mt-5 grid gap-3 sm:grid-cols-3">
+
+            {% set downloads = [
+                ("original", "Original CSV", "file-spreadsheet"),
+                ("issues", "Validation Issues", "file-warning")
+            ] %}
+
+            {% if detail.has_workbook %}
+
+                {% set downloads = downloads + [
+                    ("workbook", "Review Workbook", "file-down")
+                ] %}
+
+            {% endif %}
+
+            {% for kind, label, icon in downloads %}
+
+            <a href="{{ url_for(
+                    'download_review_file',
+                    batch_id=batch.id,
+                    filename=detail.filename,
+                    kind=kind
+                ) }}"
+               class="flex items-center gap-3 rounded-lg
+                      border border-slate-200 p-4
+                      text-sm hover:border-teal-500">
+
+                <i data-lucide="{{ icon }}"
+                   class="text-teal-700"></i>
+
+                <span class="flex-1">{{ label }}</span>
+
+                <i data-lucide="download"
+                   class="text-slate-400"></i>
+
+            </a>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    <!-- Correction upload -->
+    {% if can_correct %}
+
+    <form method="POST"
+          enctype="multipart/form-data"
+          action="{{ url_for(
+              'resolve_review_item',
+              batch_id=batch.id,
+              filename=detail.filename
+          ) }}"
+          class="mt-6 rounded-xl border
+                 border-slate-200 bg-white p-6">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token }}">
+
+        <h2 class="font-semibold">
+            Upload Corrected Payout
+        </h2>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Keep the original payout reference and CSV
+            structure unchanged.
+        </p>
+
+        <label class="mt-5 flex cursor-pointer flex-col
+                      items-center rounded-xl border-2
+                      border-dashed border-slate-200
+                      p-8 hover:border-teal-500">
+
+            <i data-lucide="cloud-upload"
+               class="mb-3 text-teal-700"></i>
+
+            <span class="text-sm font-medium">
+                Select corrected CSV
+            </span>
+
+            <span id="corrected-filename"
+                  class="mt-2 text-xs text-slate-500">
+                No file selected
+            </span>
+
+            <input type="file"
+                   name="corrected_file"
+                   accept=".csv"
+                   required
+                   class="sr-only"
+                   onchange="document.getElementById(
+                       'corrected-filename'
+                   ).textContent =
+                       this.files[0]?.name || 'No file selected'">
+
+        </label>
+
+        <label class="mb-2 mt-5 block text-sm font-medium">
+            Correction Notes
+        </label>
+
+        <textarea name="notes"
+                  rows="3"
+                  maxlength="2000"
+                  placeholder="Describe what was corrected..."
+                  class="w-full rounded-lg border
+                         border-slate-300 p-3 text-sm
+                         focus:border-teal-600
+                         focus:outline-none"></textarea>
+
+        <div class="mt-5 flex items-center justify-between gap-4">
+
+            <p class="text-xs text-slate-500">
+                Offline validation only.
+                No QuickBooks deposits will be created.
+            </p>
+
+            <button type="submit"
+                    class="flex shrink-0 items-center gap-2
+                           rounded-lg bg-teal-700 px-5 py-2.5
+                           text-sm font-medium text-white">
+
+                <i data-lucide="check-circle"></i>
+                Validate Correction
+
+            </button>
+
+        </div>
+
+    </form>
+
+    {% elif detail.resolution %}
+
+    <div class="mt-6 rounded-lg border border-teal-200
+                bg-teal-50 p-5 text-sm text-teal-800">
+
+        This payout has been corrected and returned
+        to the eligible posting files.
+
+        <a href="{{ url_for('batch_detail', batch_id=batch.id) }}"
+           class="ml-2 font-medium underline">
+            View Batch
+        </a>
+
+    </div>
+
+    {% else %}
+
+    <div class="mt-6 rounded-lg border border-slate-200
+                bg-slate-50 p-5 text-sm text-slate-600">
+
+        Corrections are currently locked. Check the batch
+        status and QuickBooks posting history.
+
+    </div>
+
+    {% endif %}
+
+    <!-- Correction history -->
+    {% if attempts %}
+
+    <section class="mt-6 overflow-hidden rounded-xl
+                    border border-slate-200 bg-white">
+
+        <h2 class="border-b border-slate-200 p-5 font-semibold">
+            Correction History
+        </h2>
+
+        <div class="divide-y divide-slate-100">
+
+            {% for attempt in attempts %}
+
+            <div class="p-5">
+
+                <div class="flex items-center justify-between">
+
+                    <span class="text-sm font-medium
+                        {{ 'text-teal-700'
+                            if attempt.status == 'resolved'
+                            else 'text-red-700' }}">
+
+                        {{ attempt.status | title }}
+
+                    </span>
+
+                    <span class="text-xs text-slate-400">
+                        {{ attempt.created_at }} UTC
+                    </span>
+
+                </div>
+
+                {% if attempt.notes %}
+
+                <p class="mt-2 whitespace-pre-wrap
+                          break-all text-sm text-slate-600">
+
+                    {{ attempt.notes }}
+
+                </p>
+
+                {% endif %}
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,122 @@
+
+<div class="overflow-hidden rounded-xl
+            border border-slate-200 bg-white">
+
+    {% if batches %}
+
+    <div class="overflow-x-auto">
+
+        <table class="w-full text-left text-sm">
+
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                    <th class="px-6 py-4">Batch Name</th>
+                    <th class="px-6 py-4">Profile</th>
+                    <th class="px-6 py-4">Files</th>
+                    <th class="px-6 py-4">Status</th>
+                    <th class="px-6 py-4">Created (UTC)</th>
+                    <th class="px-6 py-4"></th>
+                </tr>
+            </thead>
+
+            <tbody class="divide-y divide-slate-100">
+
+                {% for batch in batches %}
+
+                <tr class="hover:bg-slate-50">
+
+                    <td class="px-6 py-4">
+                        <p class="font-medium">{{ batch.name }}</p>
+                        <p class="mt-1 text-xs text-slate-400">
+                            #{{ batch.id[:8] }}
+                        </p>
+                    </td>
+
+                    <td class="px-6 py-4">
+                        {{ profiles[batch.profile].name }}
+                    </td>
+
+                    <td class="px-6 py-4">
+                        {{ batch.payout_count }}
+                    </td>
+
+                    <td class="px-6 py-4">
+
+                        {% set status_colors = {
+                            "uploaded": "bg-blue-50 text-blue-700",
+                            "processing": "bg-amber-50 text-amber-700",
+                            "processed": "bg-teal-50 text-teal-700",
+                            "manual_review": "bg-orange-50 text-orange-700",
+                            "posted": "bg-emerald-50 text-emerald-700",
+                            "failed": "bg-red-50 text-red-700",
+                            "posting": "bg-blue-50 text-blue-700",
+                            "partially_posted": "bg-indigo-50 text-indigo-700",
+                            "posting_attention": "bg-amber-50 text-amber-700",
+                            "reviewing": "bg-amber-50 text-amber-700",
+                        } %}
+
+                        <span class="whitespace-nowrap rounded-full px-2.5
+                                     py-1 text-xs font-medium
+                                     {{ status_colors.get(batch.status,
+                                        'bg-slate-100 text-slate-600') }}">
+
+                            {{ batch.status | replace('_', ' ') | title }}
+
+                        </span>
+
+                    </td>
+
+                    <td class="whitespace-nowrap px-6 py-4 text-slate-500">
+                        {{ batch.created_at }}
+                    </td>
+
+                    <td class="px-6 py-4">
+
+                        <a href="{{ url_for('batch_detail', batch_id=batch.id) }}"
+                           class="inline-flex items-center gap-1
+                                  font-medium text-teal-700 hover:underline">
+
+                            View
+                            <i data-lucide="chevron-right"></i>
+
+                        </a>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="flex flex-col items-center px-6 py-16">
+
+        <div class="mb-4 flex size-14 items-center justify-center
+                    rounded-full bg-slate-100 text-slate-400">
+
+            <i data-lucide="folder-open"></i>
+
+        </div>
+
+        <h3 class="font-medium">No batches yet</h3>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Create your first batch to start processing payouts.
+        </p>
+
+        <a href="{{ url_for('new_batch') }}"
+           class="mt-4 text-sm font-medium text-teal-700 hover:underline">
+            Create a batch
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>

@@ -1,0 +1,32 @@
+
+{% extends "base.html" %}
+
+{% block title %}Batch History{% endblock %}
+{% block page_title %}Batch History{% endblock %}
+
+{% block content %}
+
+<div class="mb-8 flex items-center justify-between">
+
+    <div>
+        <h1 class="text-2xl font-bold">Batch History</h1>
+        <p class="mt-1 text-sm text-slate-500">
+            Manage your payout processing batches.
+        </p>
+    </div>
+
+    <a href="{{ url_for('new_batch') }}"
+       class="flex items-center gap-2 rounded-lg bg-teal-700
+              px-4 py-2.5 text-sm font-medium text-white
+              hover:bg-teal-800">
+
+        <i data-lucide="plus"></i>
+        New Batch
+
+    </a>
+
+</div>
+
+{% include "partials/batch_table.html" %}
+
+{% endblock %}

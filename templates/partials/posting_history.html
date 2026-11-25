@@ -1,0 +1,74 @@
+
+{% if posting_runs %}
+
+<section class="mt-6 overflow-hidden rounded-xl
+                border border-slate-200 bg-white">
+
+    <div class="border-b border-slate-200 p-5">
+
+        <h2 class="font-semibold">
+            QuickBooks Posting History
+        </h2>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Previous posting attempts for this batch.
+        </p>
+
+    </div>
+
+    <div class="divide-y divide-slate-100">
+
+        {% for run in posting_runs %}
+
+        <div class="flex items-center justify-between
+                    gap-4 p-5">
+
+            <div>
+
+                <p class="text-sm font-medium">
+                    Posting #{{ run.id[:8] }}
+                </p>
+
+                <p class="mt-1 text-xs text-slate-500">
+
+                    {{ run.environment | title }}
+                    · Limit: {{ run.deposit_limit }}
+                    · {{ run.created_at }} UTC
+
+                </p>
+
+            </div>
+
+            <div class="flex items-center gap-4">
+
+                <span class="text-xs font-medium
+                             text-slate-600">
+
+                    {{ run.status
+                        | replace("_", " ") | title }}
+
+                </span>
+
+                <a href="{{ url_for(
+                        'posting_detail',
+                        batch_id=batch.id,
+                        run_id=run.id
+                    ) }}"
+                   class="text-sm font-medium
+                          text-teal-700 hover:underline">
+
+                    View Results
+
+                </a>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endif %}

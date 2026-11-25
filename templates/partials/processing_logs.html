@@ -1,0 +1,41 @@
+
+{% if batch.status != "uploaded" %}
+
+<section class="mt-6 overflow-hidden rounded-xl
+                border border-slate-200 bg-white">
+
+    <div class="flex items-center justify-between
+                border-b border-slate-200 px-6 py-4">
+
+        <div class="flex items-center gap-3">
+
+            <i data-lucide="terminal"
+               class="text-slate-500"></i>
+
+            <h2 class="font-semibold">Processing Logs</h2>
+
+        </div>
+
+        <span id="processing-status"
+              class="rounded-full bg-slate-100 px-3 py-1
+                     text-xs font-medium text-slate-600">
+
+            {{ batch.status | replace("_", " ") | title }}
+
+        </span>
+
+    </div>
+
+    <div class="bg-slate-950 p-5">
+
+        <pre id="processing-logs"
+             class="max-h-96 min-h-48 overflow-auto
+                    whitespace-pre-wrap break-all
+                    font-mono text-xs leading-relaxed
+                    text-emerald-400">Loading logs...</pre>
+
+    </div>
+
+</section>
+
+{% endif %}

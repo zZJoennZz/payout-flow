@@ -1,0 +1,8 @@
+{
+  "bank_account": "US  Bank",
+  "fee_account": "Bank Service Charges:Credit Card/Merchant Fees",
+  "category_accounts": {
+    "Retail": "Sales:Retail",
+    "Wholesale": "Sales:Wholesale:Wholesale Direct Sales - Dragonfly"
+  }
+}
