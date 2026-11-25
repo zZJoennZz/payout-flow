@@ -92,7 +92,23 @@ def get_review_items():
             """
             SELECT
                 r.*,
-                p.id AS posting_run_id
+                p.id AS posting_run_id,
+                (
+                    SELECT later.run_id
+                    FROM posting_results later
+                    JOIN posting_runs next_run
+                        ON next_run.id = later.run_id
+                    WHERE next_run.batch_id = p.batch_id
+                      AND next_run.environment = p.environment
+                      AND next_run.realm_id = p.realm_id
+                      AND later.filename = r.filename
+                      AND later.id > r.id
+                      AND next_run.rowid > p.rowid
+                      AND next_run.completed_at IS NOT NULL
+                      AND later.status IN ('posted', 'duplicate')
+                    ORDER BY later.id DESC
+                    LIMIT 1
+                ) AS resolved_by_run_id
             FROM posting_results r
             JOIN posting_runs p ON p.id = r.run_id
             WHERE p.batch_id = ?
@@ -111,7 +127,11 @@ def get_review_items():
                 "profile": batch["profile"],
                 "filename": result["filename"],
                 "source": "posting",
-                "status": "attention",
+                "status": (
+                    "resolved" if result["resolved_by_run_id"]
+                    else "attention"
+                ),
+                "resolved_by_run_id": result["resolved_by_run_id"],
                 "issues": [
                     result["message"]
                     or "Verify the deposit in QuickBooks."
@@ -120,34 +140,33 @@ def get_review_items():
             })
 
         # Also surface interrupted runs without saved results.
-        if batch["status"] == "posting_attention":
-            runs = db.execute(
-                """
-                SELECT id
-                FROM posting_runs
-                WHERE batch_id = ?
-                  AND status = 'posting_attention'
-                  AND NOT EXISTS (
-                      SELECT 1 FROM posting_results
-                      WHERE run_id = posting_runs.id
-                  )
-                """,
-                (batch["id"],),
-            ).fetchall()
+        runs = db.execute(
+            """
+            SELECT id
+            FROM posting_runs
+            WHERE batch_id = ?
+              AND status = 'posting_attention'
+              AND NOT EXISTS (
+                  SELECT 1 FROM posting_results
+                  WHERE run_id = posting_runs.id
+              )
+            """,
+            (batch["id"],),
+        ).fetchall()
 
-            for run in runs:
-                items.append({
-                    "batch_id": batch["id"],
-                    "batch_name": batch["name"],
-                    "profile": batch["profile"],
-                    "filename": "Posting run",
-                    "source": "posting",
-                    "status": "attention",
-                    "issues": [
-                        "Posting outcome requires verification."
-                    ],
-                    "run_id": run["id"],
-                })
+        for run in runs:
+            items.append({
+                "batch_id": batch["id"],
+                "batch_name": batch["name"],
+                "profile": batch["profile"],
+                "filename": "Posting run",
+                "source": "posting",
+                "status": "attention",
+                "issues": [
+                    "Posting outcome requires verification."
+                ],
+                "run_id": run["id"],
+            })
 
     return items
 

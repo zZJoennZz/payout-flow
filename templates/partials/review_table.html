@@ -58,6 +58,13 @@
                                else "Review required" }}
                         </p>
 
+                        {% if item.resolved_by_run_id %}
+                        <p class="mt-2 text-xs font-medium text-teal-700">
+                            Resolved by a later posting attempt.
+                            <a class="underline" href="{{ url_for('posting_detail', batch_id=item.batch_id, run_id=item.resolved_by_run_id) }}">View successful retry</a>
+                        </p>
+                        {% endif %}
+
                         {% if item.issues | length > 1 %}
 
                         <p class="mt-1 text-xs text-slate-400">

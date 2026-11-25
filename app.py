@@ -472,7 +472,7 @@ def review():
     items = get_review_items()
     stats = get_review_stats(items)
     status_filter = request.args.get(
-        "status", "all"
+        "status", "active"
     )
     profile_filter = request.args.get(
         "profile", "all"
@@ -484,6 +484,7 @@ def review():
         item for item in items
         if (
             status_filter == "all"
+            or (status_filter == "active" and item["status"] in ("pending", "attention"))
             or item["status"] == status_filter
         )
         and (

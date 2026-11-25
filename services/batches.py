@@ -189,26 +189,6 @@ def get_stats():
             ) AS processed,
 
             COUNT(
-                CASE WHEN status IN (
-                    'manual_review',
-                    'reviewing',
-                    'posting_attention'
-                )
-                OR EXISTS (
-                    SELECT 1
-                    FROM posting_runs p
-                    JOIN posting_results r
-                        ON r.run_id = p.id
-                    WHERE p.batch_id = batches.id
-                      AND r.status IN (
-                          'manual_review',
-                          'unverified'
-                      )
-                )
-                THEN 1 END
-            ) AS manual_review,
-
-            COUNT(
                 CASE WHEN status = 'posted'
                 THEN 1 END
             ) AS posted
@@ -216,6 +196,19 @@ def get_stats():
         FROM batches
     """).fetchone()
 
-    return dict(row)
+    # Use the same reconciliation rules as the Manual Review Center.
+    from services.review import get_review_items
+
+    active_batches = {
+        item["batch_id"] for item in get_review_items()
+        if item["status"] in ("pending", "attention")
+    }
+    active_batches.update(
+        batch["id"] for batch in get_db().execute(
+            "SELECT id FROM batches WHERE status IN "
+            "('manual_review', 'reviewing', 'posting_attention')"
+        )
+    )
+    return {**dict(row), "manual_review": len(active_batches)}
 
 
