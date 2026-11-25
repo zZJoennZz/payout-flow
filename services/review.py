@@ -257,15 +257,15 @@ def get_payout_references(path):
             raise ValueError("The CSV has no headers.")
 
         # Require the existing reference column.
-        if "Payout Reference" not in reader.fieldnames:
+        if "Ref_Number" not in reader.fieldnames:
             raise ValueError(
-                "Payout Reference column is missing."
+                "Ref_Number column is missing."
             )
 
         return {
-            row["Payout Reference"].strip()
+            row["Ref_Number"].strip()
             for row in reader
-            if row.get("Payout Reference", "").strip()
+            if row.get("Ref_Number", "").strip()
         }
 
 

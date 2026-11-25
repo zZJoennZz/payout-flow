@@ -49,6 +49,9 @@ from services.review import (
     get_review_file,
     resolve_review,
 )
+from services.settings import connection, load_mapping, mapping_path, save_mapping, validate_mapping
+import hashlib
+
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 app = Flask(__name__)
@@ -602,5 +605,37 @@ def download_review_file(batch_id, filename, kind):
         as_attachment=True,
         download_name=path.name,
     )
+
+@app.route('/settings', methods=['GET', 'POST'])
+def settings():
+    profile = request.args.get('profile', 'standard')
+    if profile not in ('standard', 'dragonfly'):
+        abort(404)
+    live = None
+    if request.method == 'POST':
+        try:
+            if request.form.get('action') == 'save':
+                save_mapping(profile, request.form, request.form.get('revision', ''))
+                flash('Mapping saved for future batches.', 'success')
+                return redirect(url_for('settings', profile=profile))
+            if request.form.get('action') != 'test':
+                abort(400)
+            live = connection(profile)
+            flash('QuickBooks connection verified.', 'success')
+        except Timeout:
+            flash('QuickBooks or mapping editor is busy. Try again later.', 'error')
+        except ValueError as exc:
+            flash(str(exc), 'error')
+        except Exception as exc:
+            message = 'QuickBooks connection or configuration failed. Check credentials and company settings.'
+            if 'invalid_grant' in str(exc):
+                message = 'Refresh token rejected. Reauthorize QuickBooks and replace the stale token file.'
+            flash(message, 'error')
+    mapping = load_mapping(profile)
+    revision = hashlib.sha256(mapping_path(profile).read_text(encoding='utf-8').encode()).hexdigest()
+    return render_template('settings.html', active_page='settings', profile=profile,
+        mapping=mapping, revision=revision, qbo=get_qbo_settings(profile), live=live,
+        issues=validate_mapping(profile, mapping, live['accounts']) if live else [])
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000)

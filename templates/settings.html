@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Settings · PayoutFlow{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+<div class="space-y-6 max-w-5xl">
+  <div class="flex gap-2">
+    {% for key in ['standard', 'dragonfly'] %}
+    <a href="{{ url_for('settings', profile=key) }}" class="rounded-lg px-4 py-2 {{ 'bg-teal-700 text-white' if profile == key else 'bg-white border border-slate-200' }}">{{ profiles[key].name }}</a>
+    {% endfor %}
+  </div>
+  <section class="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+    <h2 class="text-lg font-semibold">QuickBooks connection</h2>
+    <dl class="grid grid-cols-2 gap-4 text-sm">
+      <div><dt class="text-slate-500">Environment</dt><dd>{{ qbo.environment }}</dd></div>
+      <div><dt class="text-slate-500">Company ID</dt><dd>{{ qbo.realm_id or 'Not configured' }}</dd></div>
+      <div><dt class="text-slate-500">{{ qbo.entity_type }} ID</dt><dd>{{ qbo.entity_id or 'Not configured' }}</dd></div>
+      <div><dt class="text-slate-500">Production posting</dt><dd>{{ 'Allowed' if qbo.production_allowed else 'Disabled' }}</dd></div>
+    </dl>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button name="action" value="test" class="rounded-lg border border-teal-700 text-teal-700 px-4 py-2">Test connection & load accounts</button></form>
+    {% if live %}<p class="text-sm text-teal-700">Connected to {{ live.company }} · {{ live.accounts|length }} active accounts</p><p class="text-sm">Received from: {{ live.entity or 'Configured entity not found or inactive' }}</p>{% else %}<p class="text-sm text-slate-500">Connection not tested on this page.</p>{% endif %}
+    {% for issue in issues %}<p class="text-sm text-amber-700">{{ issue }}</p>{% endfor %}
+  </section>
+  <form method="post" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ revision }}">
+    <h2 class="text-lg font-semibold">Account mapping</h2>
+    <p class="text-sm text-slate-500">Exact QuickBooks account names are required. Changes apply to future batch workspaces, not existing snapshots. REVIEW_ targets intentionally require manual review.</p>
+    <datalist id="accounts">{% if live %}{% for account in live.accounts %}<option value="{{ account.name }}">{{ account.type }}</option>{% endfor %}{% endif %}</datalist>
+    <label class="block text-sm">Bank account<input required name="bank_account" list="accounts" value="{{ mapping.bank_account }}" class="block w-full rounded-lg border border-slate-300 p-2 mt-1"></label>
+    {% if profile == 'standard' %}<label class="block text-sm">Fee account<input required name="fee_account" list="accounts" value="{{ mapping.fee_account }}" class="block w-full rounded-lg border border-slate-300 p-2 mt-1"></label>{% else %}<p class="text-sm text-slate-500">Dragonfly deducts fees within category amounts; no separate fee account is used.</p>{% endif %}
+    <div class="grid grid-cols-[1fr_2fr_auto] gap-2 text-sm font-medium"><span>Category</span><span>Account</span><span></span></div>
+    <div id="rows" class="space-y-2">{% for category, target in mapping.category_accounts.items() %}<div class="grid grid-cols-[1fr_2fr_auto] gap-2"><input aria-label="Category" required name="category" value="{{ category }}" class="min-w-0 rounded-lg border border-slate-300 p-2"><input aria-label="Account" required name="target" list="accounts" value="{{ target }}" class="min-w-0 rounded-lg border border-slate-300 p-2"><button type="button" class="text-red-700 px-2" data-remove>Remove</button></div>{% endfor %}</div>
+    <template id="row-template"><div class="grid grid-cols-[1fr_2fr_auto] gap-2"><input aria-label="Category" required name="category" class="min-w-0 rounded-lg border border-slate-300 p-2"><input aria-label="Account" required name="target" list="accounts" class="min-w-0 rounded-lg border border-slate-300 p-2"><button type="button" class="text-red-700 px-2" data-remove>Remove</button></div></template>
+    <div class="flex justify-between"><button type="button" id="add-row" class="text-teal-700">+ Add category</button><button name="action" value="save" class="rounded-lg bg-teal-700 text-white px-4 py-2">Validate & save</button></div>
+  </form>
+  <section class="rounded-xl border border-slate-200 bg-white p-6"><h2 class="font-semibold">System & security</h2><p class="text-sm text-slate-500 mt-2">Credentials, company, environment and production permission remain in server-side .env configuration. Restart after changes. Mapping backups are stored in storage/mapping_backups. Connection tests refresh OAuth tokens but never create deposits.</p></section>
+</div>
+<script>document.getElementById('add-row').addEventListener('click',()=>document.getElementById('rows').append(document.getElementById('row-template').content.cloneNode(true)));document.getElementById('rows').addEventListener('click',e=>{if(e.target.matches('[data-remove]'))e.target.parentElement.remove()});</script>
+{% endblock %}
