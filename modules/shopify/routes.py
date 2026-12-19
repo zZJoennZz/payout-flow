@@ -1,10 +1,11 @@
 """Shopify connection and read-only payout routes."""
 import os
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 
 from .client import STORES, ShopifyConnectionError, test_connection
 from .payouts import list_completed_payouts, preview_payout
+from .sales import fetch_sales_report, reporting_period, sales_csv
 
 bp = Blueprint("shopify", __name__, url_prefix="/shopify")
 MAX_CURSOR_LENGTH = 2048
@@ -80,3 +81,48 @@ def dragonfly_payout_detail(payout_id):
                            active_page="shopify", **result), 200, {
                                "Cache-Control": "no-store"
                            }
+
+
+@bp.get("/dragonfly/sales")
+def dragonfly_sales():
+    start = request.args.get("start", "").strip()
+    end = request.args.get("end", "").strip()
+    run = request.args.get("run") == "1"
+    error = None
+    result = None
+    try:
+        first, last = reporting_period(start or None, end or None)
+        if run:
+            result = fetch_sales_report("dragonfly", first.isoformat(), last.isoformat())
+    except (ValueError, ShopifyConnectionError) as exc:
+        error = str(exc)
+        first = last = None
+    return render_template(
+        "shopify/sales.html", active_page="shopify",
+        start=first.isoformat() if first else start,
+        end=last.isoformat() if last else end,
+        result=result, error=error,
+    ), 200, {"Cache-Control": "no-store"}
+
+
+@bp.get("/dragonfly/sales.csv")
+def dragonfly_sales_download():
+    start = request.args.get("start", "").strip()
+    end = request.args.get("end", "").strip()
+    try:
+        if not start or not end:
+            raise ValueError("Choose both report dates.")
+        result = fetch_sales_report("dragonfly", start, end)
+    except (ValueError, ShopifyConnectionError) as exc:
+        return render_template(
+            "shopify/payout_error.html", active_page="shopify",
+            error=str(exc),
+        ), 502, {"Cache-Control": "no-store"}
+    filename = f"dragonfly_sales_{result['start']}_{result['end']}.csv"
+    return Response(
+        sales_csv(result["rows"]), mimetype="text/csv",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
