@@ -1,16 +1,37 @@
-# Shopify connection foundation
+# Shopify integration (read-only preview)
 
-- CCS uses the existing `standard` processing profile.
-- Dragonfly uses the existing `dragonfly` processing profile.
-- Credentials are configured separately for each store in local `.env`.
-- Only read-only store identity checks are implemented in this phase.
-- A store-owned Shopify app installation supporting client-credentials auth is required.
-  For other ownership/authorization arrangements, implement the appropriate OAuth
-  authorization-code flow before using the connection.
-- The existing CSV upload, categorization, review, and QuickBooks posting paths are
-  unchanged. **No API-imported batch should be allowed to post until reconciliation
-  against Shopify exports has been validated.**
-- Shopify tokens and raw financial records must not be committed to Git.
+PayoutFlow connects independently to CCS (`standard`) and Dragonfly (`dragonfly`).
+The Dragonfly connection is configured using `SHOPIFY_DF_SHOP`,
+`SHOPIFY_DF_CLIENT_ID`, and `SHOPIFY_DF_CLIENT_SECRET` in local `.env`.
+Use a store-owned Shopify app installed on the store and eligible for the
+client-credentials grant.
 
-Next: payout discovery, transaction pagination, sales-line reconstruction,
-CSV parity checks, manual approval, duplicate import protection, and tests.
+## Dragonfly payout preview
+
+1. Start PayoutFlow and open **Shopify → View Dragonfly payouts**,
+   or navigate to `/shopify/dragonfly/payouts`.
+2. The page lists paid payouts with issue date, payout ID, type, and net amount.
+3. Select **Preview transactions** to inspect Shopify Payments balance
+   transactions, including gross, fee, net, source type and associated order ID.
+4. Use **Next page** to navigate through paginated results.
+
+This module uses Shopify Admin GraphQL API version `SHOPIFY_API_VERSION`
+(default `2026-10`), specifically `shopifyPaymentsAccount.payouts` and
+`shopifyPaymentsAccount.balanceTransactions`. The app needs suitable Shopify
+Payments read scopes and payout-view permission.
+
+**Read-only limitation:** Nothing is imported into the PayoutFlow database,
+categorized, reconciled, or submitted to QuickBooks by these pages. Shopify
+values are not yet validated against downloaded payout CSVs. Existing CSV
+uploads, manual review, and explicit QuickBooks posting controls remain unchanged.
+
+## Tests
+
+```bash
+python -m unittest discover -s modules/shopify/tests -v
+```
+
+Unit tests use mocks and do not connect to a real Shopify store.
+Validate against a real Dragonfly payout and its CSV export before
+implementing reconciliation and batch imports. No secrets or raw financial
+records should be committed.
