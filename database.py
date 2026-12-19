@@ -55,6 +55,15 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_batch_files_batch_id
             ON batch_files(batch_id);
 
+        CREATE TABLE IF NOT EXISTS shopify_batch_imports (
+            store TEXT NOT NULL,
+            payout_id TEXT NOT NULL,
+            batch_id TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (store, payout_id),
+            FOREIGN KEY (batch_id) REFERENCES batches(id) ON DELETE CASCADE
+        );
+
         CREATE TABLE IF NOT EXISTS posting_runs (
             id TEXT PRIMARY KEY,
             batch_id TEXT NOT NULL,
