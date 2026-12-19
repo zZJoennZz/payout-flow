@@ -68,6 +68,10 @@ RESULT_STATUSES = (
 )
 
 database.init_app(app)
+
+# Shopify is isolated from the existing payout processing and posting routes.
+from modules.shopify.routes import bp as shopify_bp
+app.register_blueprint(shopify_bp)
 @app.context_processor
 def inject_globals():
     if "csrf_token" not in session:
