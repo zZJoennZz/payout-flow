@@ -50,7 +50,7 @@ query PayoutTransactions($search: String!, $after: String) {
         sourceType
         sourceId
         adjustmentReason
-        associatedOrder { id }
+        associatedOrder { id name }
         associatedPayout { id status }
         amount { amount currencyCode }
         fee { amount currencyCode }
