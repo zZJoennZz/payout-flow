@@ -6,6 +6,7 @@ from flask import Blueprint, Response, abort, flash, redirect, render_template, 
 from .client import STORES, ShopifyConnectionError, test_connection
 from .payouts import list_completed_payouts, preview_payout
 from .sales import fetch_sales_report, reporting_period, sales_csv
+from .importer import ShopifyImportError, create_dragonfly_batch
 
 bp = Blueprint("shopify", __name__, url_prefix="/shopify")
 MAX_CURSOR_LENGTH = 2048
@@ -126,3 +127,28 @@ def dragonfly_sales_download():
             "Cache-Control": "no-store",
         },
     )
+
+
+@bp.post("/dragonfly/payouts/<payout_id>/create-batch")
+def dragonfly_create_batch(payout_id):
+    if not payout_id.isascii() or not payout_id.isdecimal() or len(payout_id) > 20:
+        abort(404)
+    if request.form.get("confirm_stage") != "yes":
+        flash("Confirm you want to create a Dragonfly review batch.", "error")
+        return redirect(url_for("shopify.dragonfly_payout_detail", payout_id=payout_id))
+    try:
+        start = request.form.get("start", "").strip()
+        end = request.form.get("end", "").strip()
+        if not start or not end:
+            raise ValueError("Select a complete sales report date range.")
+        batch_id, summary = create_dragonfly_batch(payout_id, start, end)
+    except (ValueError, LookupError, ShopifyConnectionError, ShopifyImportError) as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("shopify.dragonfly_payout_detail", payout_id=payout_id))
+    flash(
+        f"Dragonfly Shopify batch staged: {summary['count']} transactions. "
+        "Review the inputs, then start offline processing manually. "
+        "No QuickBooks deposit was created.",
+        "success",
+    )
+    return redirect(url_for("batch_detail", batch_id=batch_id))
