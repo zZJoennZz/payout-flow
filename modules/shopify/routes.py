@@ -1,11 +1,13 @@
-"""Shopify read-only connection status and manual test routes."""
+"""Shopify connection and read-only payout routes."""
 import os
 
-from flask import Blueprint, flash, redirect, render_template, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from .client import STORES, ShopifyConnectionError, test_connection
+from .payouts import list_completed_payouts, preview_payout
 
 bp = Blueprint("shopify", __name__, url_prefix="/shopify")
+MAX_CURSOR_LENGTH = 2048
 
 
 @bp.get("/connections")
@@ -25,7 +27,6 @@ def connections():
 @bp.post("/connections/<profile>/test")
 def test_store(profile):
     if profile not in STORES:
-        from flask import abort
         abort(404)
     try:
         info = test_connection(profile)
@@ -33,3 +34,49 @@ def test_store(profile):
     except ShopifyConnectionError as exc:
         flash(str(exc), "error")
     return redirect(url_for("shopify.connections"))
+
+
+def _cursor():
+    cursor = request.args.get("after", "").strip()
+    if len(cursor) > MAX_CURSOR_LENGTH:
+        abort(400)
+    return cursor or None
+
+
+@bp.get("/dragonfly/payouts")
+def dragonfly_payouts():
+    payouts = []
+    next_cursor = None
+    error = None
+    try:
+        result = list_completed_payouts("dragonfly", after=_cursor())
+        payouts = result["payouts"]
+        next_cursor = result["next_cursor"]
+    except ShopifyConnectionError as exc:
+        error = str(exc)
+    response = render_template(
+        "shopify/payouts.html", active_page="shopify", payouts=payouts,
+        next_cursor=next_cursor, error=error,
+    )
+    return response, 200, {"Cache-Control": "no-store"}
+
+
+@bp.get("/dragonfly/payouts/<payout_id>")
+def dragonfly_payout_detail(payout_id):
+    if not payout_id.isascii() or not payout_id.isdecimal() or len(payout_id) > 20:
+        abort(404)
+    try:
+        result = preview_payout("dragonfly", payout_id, after=_cursor())
+    except ValueError:
+        abort(404)
+    except LookupError:
+        abort(404)
+    except ShopifyConnectionError as exc:
+        return render_template("shopify/payout_error.html",
+                               active_page="shopify", error=str(exc)), 502, {
+                                   "Cache-Control": "no-store"
+                               }
+    return render_template("shopify/payout_detail.html",
+                           active_page="shopify", **result), 200, {
+                               "Cache-Control": "no-store"
+                           }
