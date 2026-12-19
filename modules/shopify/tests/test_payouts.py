@@ -49,7 +49,7 @@ class PayoutTests(unittest.TestCase):
         self.assertEqual(result["transactions"][0]["id"], "tx1")
         self.assertEqual(result["next_cursor"], "cursor2")
         self.assertEqual(
-            graphql.call_args.kwargs["variables"]["search"],
+            graphql.call_args.args[2]["search"],
             "payments_transfer_id:123",
         )
 
