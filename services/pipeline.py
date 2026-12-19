@@ -122,11 +122,11 @@ def run_script(script_name, work_dir, log_path, args=None):
         *(args or []),
     ]
 
-    # Prevent this preview worker from inheriting QBO credentials.
+    # Prevent offline categorization workers from inheriting API credentials.
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith("QBO_")
+        if not key.startswith(("QBO_", "SHOPIFY_"))
     }
 
     env["PYTHONIOENCODING"] = "utf-8"
