@@ -64,8 +64,39 @@ def graphql(settings, query, variables=None):
     except (requests.RequestException, ValueError) as exc:
         raise ShopifyConnectionError("Shopify GraphQL connection failed.") from exc
     if payload.get("errors"):
-        raise ShopifyConnectionError("Shopify rejected the GraphQL query; check app scopes and installation.")
+        # Shopify reports access restrictions, schema validation and throttling
+        # as top-level GraphQL errors, sometimes with HTTP 200.
+        issues = []
+        for item in payload["errors"][:3]:
+            if not isinstance(item, dict):
+                continue
+            raw = item.get("message", "Unknown GraphQL error")
+            code = (item.get("extensions") or {}).get("code")
+            message = str(raw).replace("\\n", " ").replace("\\r", " ")
+            # Don't expose tokens or credentials from upstream error text.
+            for secret in (settings.get("client_id"), settings.get("client_secret")):
+                if secret:
+                    message = message.replace(secret, "[REDACTED]")
+            prefix = f"{code}: " if isinstance(code, str) else ""
+            issues.append(prefix + message[:350])
+        details = "; ".join(issues) or "Unknown Shopify GraphQL error"
+        raise ShopifyConnectionError(f"Shopify GraphQL error: {details[:600]}")
     return payload.get("data") or {}
+
+
+def granted_scopes(profile):
+    """Read scopes granted to this specific store installation."""
+    settings = store_settings(profile)
+    data = graphql(settings, """
+        query {
+          currentAppInstallation {
+            accessScopes { handle }
+          }
+        }
+    """)
+    installation = data.get("currentAppInstallation") or {}
+    return sorted(scope.get("handle") for scope in installation.get("accessScopes", [])
+                  if isinstance(scope, dict) and isinstance(scope.get("handle"), str))
 
 
 def test_connection(profile):
