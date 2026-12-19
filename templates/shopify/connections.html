@@ -4,7 +4,7 @@
 {% block content %}
 <p class="mb-6 text-slate-600">Read-only connection checks and payout previews. No QuickBooks deposits are posted here.</p>
 {% if stores | selectattr('key', 'equalto', 'dragonfly') | list %}
-<p class="mb-5"><a href="{{ url_for('shopify.dragonfly_payouts') }}" class="inline-block rounded-lg bg-teal-700 px-4 py-2 text-white">View Dragonfly payouts</a></p>
+<div class="mb-5 flex flex-wrap gap-3"><a href="{{ url_for('shopify.dragonfly_payouts') }}" class="inline-block rounded-lg bg-teal-700 px-4 py-2 text-white">View Dragonfly payouts</a><a href="{{ url_for('shopify.dragonfly_sales') }}" class="inline-block rounded-lg bg-teal-700 px-4 py-2 text-white">View Dragonfly sales report</a></div>
 {% endif %}
 <div class="grid gap-4 md:grid-cols-2">
 {% for store in stores %}
