@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Dragonfly Payouts — PayoutFlow{% endblock %}
+{% block page_title %}Dragonfly Shopify Payouts{% endblock %}
+{% block content %}
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <p class="text-sm text-slate-600">Completed (paid) Shopify Payments payouts. Read-only: no batches or QuickBooks deposits are created.</p>
+  <a href="{{ url_for('shopify.connections') }}" class="text-sm text-teal-700 underline">Connections</a>
+</div>
+{% if error %}
+  <div role="alert" class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">{{ error }}</div>
+{% else %}
+  <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-slate-100"><tr>
+        <th class="p-3">Issued at (UTC)</th><th class="p-3">Payout ID</th>
+        <th class="p-3">Status</th><th class="p-3">Type</th>
+        <th class="p-3 text-right">Net</th><th class="p-3">Action</th>
+      </tr></thead>
+      <tbody>
+      {% for payout in payouts %}
+      <tr class="border-t border-slate-200">
+        <td class="p-3">{{ payout.issuedAt }}</td>
+        <td class="p-3">{{ payout.legacyResourceId }}</td>
+        <td class="p-3">{{ payout.status }}</td>
+        <td class="p-3">{{ payout.transactionType }}</td>
+        <td class="p-3 text-right">{{ payout.net.amount }} {{ payout.net.currencyCode }}</td>
+        <td class="p-3"><a class="text-teal-700 underline" href="{{ url_for('shopify.dragonfly_payout_detail', payout_id=payout.legacyResourceId) }}">Preview transactions</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="p-5 text-slate-500">No completed payouts on this page.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if next_cursor %}
+    <div class="mt-4"><a class="inline-block rounded-lg bg-teal-700 px-4 py-2 text-white" href="{{ url_for('shopify.dragonfly_payouts', after=next_cursor) }}">Next page</a></div>
+  {% endif %}
+{% endif %}
+{% endblock %}
