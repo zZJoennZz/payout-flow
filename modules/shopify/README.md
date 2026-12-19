@@ -35,3 +35,35 @@ Unit tests use mocks and do not connect to a real Shopify store.
 Validate against a real Dragonfly payout and its CSV export before
 implementing reconciliation and batch imports. No secrets or raw financial
 records should be committed.
+
+## Dragonfly "Total sales by sale id" report
+
+Navigate to **Shopify → View Dragonfly sales report** or
+`/shopify/dragonfly/sales`. Select dates, preview up to 100 rows, and download
+the complete retrieved sales data as a CSV for comparison with a manually
+exported Shopify Analytics report.
+
+The query matches the saved report's metrics and grouping:
+
+```shopifyql
+FROM sales
+  SHOW gross_sales, discounts, sales_reversals, net_sales, taxes, total_sales
+  GROUP BY sale_id, order_name, product_type, day
+  SINCE 2026-12-01 UNTIL 2026-12-10
+  ORDER BY day ASC
+  LIMIT 1000 OFFSET 0
+```
+
+The application supplies the selected dates and increments OFFSET until a
+short page is returned. It intentionally omits `VISUALIZE` (not needed for
+tabular export) and `WITH TOTALS` (not sales detail rows). The exported CSV
+includes `Sale ID`, `Order name`, `Product type`, `Day`, and the six
+financial metrics. ShopifyQL requires the `read_reports` scope and may
+require Level 2 protected customer data access.
+
+The exporter rejects parse errors/warnings, unexpected columns or rows, and
+results exceeding 20,000 rows. For larger exports, select shorter date windows.
+ShopifyQL OFFSET pages should be checked for consistency on live data,
+especially for days with many sales rows. **Do not use the CSV for
+QuickBooks posting until parity against a native Shopify export is proven.**
+Download does not create PayoutFlow batches.
