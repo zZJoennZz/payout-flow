@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Shopify Payout Error — PayoutFlow{% endblock %}
+{% block page_title %}Payout Preview Unavailable{% endblock %}
+{% block content %}
+<div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">{{ error }}</div>
+<p class="mt-4 text-sm">No data was imported or posted.</p>
+<a class="mt-4 inline-block text-teal-700 underline" href="{{ url_for('shopify.dragonfly_payouts') }}">Back to Dragonfly payouts</a>
+{% endblock %}
