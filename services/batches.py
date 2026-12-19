@@ -1,5 +1,6 @@
 
 import json
+import sqlite3
 import shutil
 import uuid
 from pathlib import Path
@@ -62,7 +63,7 @@ def validate_csv(file):
     return filename
 
 
-def create_batch(name, profile, sales_file, payout_files):
+def create_batch(name, profile, sales_file, payout_files, source=None, source_ref=None):
     name = name.strip()
 
     if not name or len(name) > 150:
@@ -86,6 +87,11 @@ def create_batch(name, profile, sales_file, payout_files):
 
     if len({name.casefold() for name in payout_names}) != len(payout_names):
         raise ValueError("Duplicate payout filenames are not allowed.")
+
+    if bool(source) != bool(source_ref):
+        raise ValueError("Source and source reference are both required.")
+    if source and source != "shopify:dragonfly":
+        raise ValueError("Unsupported batch source.")
 
     batch_id = uuid.uuid4().hex
     batch_dir = BATCHES_DIR / batch_id
@@ -158,8 +164,23 @@ def create_batch(name, profile, sales_file, payout_files):
                 ),
             )
 
+        if source:
+            # Same transaction as the batch: a duplicate rolls everything back.
+            db.execute(
+                "INSERT INTO shopify_batch_imports (store, payout_id, batch_id) "
+                "VALUES (?, ?, ?)",
+                (source, source_ref, batch_id),
+            )
         db.commit()
 
+    except sqlite3.IntegrityError as exc:
+        db.rollback()
+        shutil.rmtree(batch_dir, ignore_errors=True)
+        if source:
+            raise ValueError(
+                "This Shopify payout already has a PayoutFlow batch."
+            ) from exc
+        raise
     except Exception:
         db.rollback()
         shutil.rmtree(batch_dir, ignore_errors=True)
